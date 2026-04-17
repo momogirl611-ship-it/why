@@ -1,0 +1,429 @@
+
+
+<!DOCTYPE html>
+
+<html lang="zh-TW">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>麵包店POS</title>
+
+<style>
+
+body {
+
+  font-family: -apple-system;
+
+  margin: 0;
+
+  display: flex;
+
+  height: 100vh;
+
+}
+
+
+
+/* 左側商品區 */
+
+#left {
+
+  width: 60%;
+
+  padding: 10px;
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  overflow-y: scroll;
+
+  background: #f5f5f5;
+
+}
+
+
+
+.product {
+
+  width: 30%;
+
+  margin: 1%;
+
+  padding: 15px;
+
+  font-size: 18px;
+
+  border-radius: 10px;
+
+  border: none;
+
+  background: white;
+
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+
+}
+
+
+
+/* 右側結帳區 */
+
+#right {
+
+  width: 40%;
+
+  padding: 15px;
+
+  background: #fff;
+
+  border-left: 2px solid #ddd;
+
+}
+
+
+
+h2 { margin-top: 0; }
+
+
+
+#cart {
+
+  height: 40%;
+
+  overflow-y: auto;
+
+  margin-bottom: 10px;
+
+}
+
+
+
+.cart-item {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  font-size: 18px;
+
+  margin: 5px 0;
+
+}
+
+
+
+.total {
+
+  font-size: 26px;
+
+  font-weight: bold;
+
+}
+
+
+
+button.action {
+
+  width: 100%;
+
+  padding: 15px;
+
+  font-size: 20px;
+
+  margin-top: 10px;
+
+  border-radius: 10px;
+
+  border: none;
+
+}
+
+
+
+.checkout { background: #4CAF50; color: white; }
+
+.clear { background: #f44336; color: white; }
+
+.report { background: #2196F3; color: white; }
+
+
+
+input {
+
+  width: 100%;
+
+  padding: 10px;
+
+  font-size: 20px;
+
+  margin-top: 10px;
+
+}
+
+</style>
+
+</head>
+
+
+
+<body>
+
+
+
+<div id="left"></div>
+
+
+
+<div id="right">
+
+  <h2>🧾 訂單</h2>
+
+  <div id="cart"></div>
+
+
+
+  <div class="total">總金額：$<span id="total">0</span></div>
+
+
+
+  <input type="number" id="cash" placeholder="輸入收款金額">
+
+
+
+  <button class="action checkout" onclick="checkout()">結帳</button>
+
+  <button class="action clear" onclick="clearCart()">清除訂單</button>
+
+  <button class="action report" onclick="downloadReport()">下載報表</button>
+
+</div>
+
+
+
+<script>
+
+const products = [
+
+{name:"3入盒裝蛋塔", price:120},
+
+{name:"6入盒裝蛋塔", price:240},
+
+{name:"單顆蛋塔", price:40},
+
+
+
+{name:"原味菠蘿", price:40},
+
+{name:"奶酥菠蘿", price:45},
+
+{name:"冰火菠蘿", price:50},
+
+
+
+{name:"日式奶油花卷", price:45},
+
+{name:"多穀物歐包", price:55},
+
+{name:"起酥蛋糕（半）", price:100},
+
+{name:"起酥蛋糕（整）", price:200},
+
+
+
+{name:"楓糖可頌", price:35},
+
+{name:"芝麻燒餅", price:35},
+
+{name:"法式蒜香片", price:35},
+
+{name:"青蔥酥餅", price:30},
+
+{name:"蒜香羅宋", price:40},
+
+
+
+{name:"百元組合折扣", price:-5},
+
+{name:"折價卷折扣", price:-20},
+
+{name:"折扣優惠", price:-10},
+
+
+
+{name:"招待", price:0},
+
+{name:"損耗", price:0}
+
+];
+
+
+
+let cart = {};
+
+let daily = JSON.parse(localStorage.getItem("daily")) || {};
+
+
+
+function renderProducts(){
+
+  let html="";
+
+  products.forEach(p=>{
+
+    html += `<button class="product" onclick="add('${p.name}',${p.price})">
+
+              ${p.name}<br>$${p.price}
+
+            </button>`;
+
+  });
+
+  document.getElementById("left").innerHTML = html;
+
+}
+
+
+
+function add(name, price){
+
+  if(!cart[name]) cart[name]={qty:0, price:price};
+
+  cart[name].qty++;
+
+  renderCart();
+
+}
+
+
+
+function renderCart(){
+
+  let html="";
+
+  let total=0;
+
+
+
+  for(let name in cart){
+
+    let item=cart[name];
+
+    total += item.qty * item.price;
+
+
+
+    html += `<div class="cart-item">
+
+              ${name} x${item.qty}
+
+              <span>$${item.qty * item.price}</span>
+
+            </div>`;
+
+  }
+
+
+
+  document.getElementById("cart").innerHTML = html;
+
+  document.getElementById("total").innerText = total;
+
+}
+
+
+
+function checkout(){
+
+  let total = parseInt(document.getElementById("total").innerText);
+
+  let cash = parseInt(document.getElementById("cash").value);
+
+
+
+  if(isNaN(cash)){
+
+    alert("請輸入收款金額");
+
+    return;
+
+  }
+
+
+
+  let change = cash - total;
+
+  alert("找零：" + change + " 元");
+
+
+
+  for(let name in cart){
+
+    if(!daily[name]) daily[name]=0;
+
+    daily[name] += cart[name].qty;
+
+  }
+
+
+
+  localStorage.setItem("daily", JSON.stringify(daily));
+
+
+
+  clearCart();
+
+}
+
+
+
+function clearCart(){
+
+  cart = {};
+
+  document.getElementById("cash").value="";
+
+  renderCart();
+
+}
+
+
+
+function downloadReport(){
+
+  let csv="商品,數量\n";
+
+  for(let name in daily){
+
+    csv += name + "," + daily[name] + "\n";
+
+  }
+
+
+
+  let blob = new Blob([csv], {type: 'text/csv'});
+
+  let link = document.createElement("a");
+
+  link.href = URL.createObjectURL(blob);
+
+  link.download = "每日報表.csv";
+
+  link.click();
+
+}
+
+
+
+renderProducts();
+
+</script>
+
+
+
+</body>
+
+</html>
+
+
